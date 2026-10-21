@@ -73,9 +73,10 @@ while(contBoo)
     dd_jj = tildeAA(diag_j_idx(idx));
     all_norms = abs(dd_ii .* M_ij - dd_jj .* M_ji);          % entries a_ii*a_ij - a_jj*a_ji
     all_norms(all_norms < eps2*norm(all_norms)) = 0;
-    [~, idx_max] = max(all_norms);                           % Find maximum in k x k matrix
-    pp = ii_indx(idx_max);         % Convert back to original n x n indices
-    qq = jj_indx(idx_max);
+    buff = all_norms > eps2*norm(all_norms);
+    idx_pick = randsample(1:N, 1, 'true', buff / sum(buff));
+    pp = ii_indx(idx_pick);         % Convert back to original n x n indices
+    qq = jj_indx(idx_pick);
 
 	%% Perform Rotation
 	tildeAA = jacobi_givens_pq(tildeAA, pp, qq);

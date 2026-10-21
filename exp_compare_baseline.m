@@ -10,7 +10,7 @@ rng(0, 'twister'); % Reproduce tensor generation and pair sampling
 nn = 50; % problem dimension
 sig = 1; % noise level
 paras.maxiter = 2000;
-numTrials = 20;
+numTrials = 2;
 lineSpec = {'b', 'r', 'k-', 'g-'};
 colorSpec = {[0 114 178]/255, [213 94 0]/255, [0 0 0], [0 158 115]/255}; % Okabe-Ito palette
 savebool = false
@@ -76,7 +76,7 @@ plot(cumsum(mean(mets_cyclic_timeVec)), mean(mets_cyclic_objErrVec), lineSpec{1}
 hold on
 plot(cumsum(mean(mets_random_timeVec)), mean(mets_random_objErrVec), lineSpec{2}, 'Color', colorSpec{2}, 'DisplayName', 'Random')
 plot(cumsum(mean(mets_ggrad_timeVec)), mean(mets_ggrad_objErrVec), lineSpec{3}, 'Color', colorSpec{3}, 'DisplayName', 'Jacobi-G-max')
-plot(cumsum(mean(mets_ggrad2_timeVec)), mean(mets_ggrad2_objErrVec), lineSpec{3}, 'Color', colorSpec{3}, 'DisplayName', 'Jacobi-G')
+plot(cumsum(mean(mets_ggrad2_timeVec)), mean(mets_ggrad2_objErrVec), '--', 'Color','r', 'DisplayName', 'Jacobi-G')
 plot(cumsum(mean(mets_ggain_timeVec)), mean(mets_ggain_objErrVec), lineSpec{4}, 'Color', colorSpec{4}, 'DisplayName', 'Gain greedy')
 xlabel('Computational time')
 ylabel('Off-diagonal error')
@@ -87,7 +87,7 @@ plotMinMaxShade(mean(mets_cyclic_objErrVec), min(mets_cyclic_objErrVec), max(met
 hold on
 plotMinMaxShade(mean(mets_random_objErrVec), min(mets_random_objErrVec), max(mets_random_objErrVec), lineSpec{2}, colorSpec{2});
 plotMinMaxShade(mean(mets_ggrad_objErrVec), min(mets_ggrad_objErrVec), max(mets_ggrad_objErrVec), lineSpec{3}, colorSpec{3});
-plotMinMaxShade(mean(mets_ggrad2_objErrVec), min(mets_ggrad2_objErrVec), max(mets_ggrad2_objErrVec), lineSpec{3}, colorSpec{3});
+plotMinMaxShade(mean(mets_ggrad2_objErrVec), min(mets_ggrad2_objErrVec), max(mets_ggrad2_objErrVec), '--', 'r');
 plotMinMaxShade(mean(mets_ggain_objErrVec), min(mets_ggain_objErrVec), max(mets_ggain_objErrVec), lineSpec{4}, colorSpec{4});
 xlabel('Iteration')
 ylabel('Off-diagonal error')
