@@ -1,5 +1,5 @@
-function [tildeAA, mets] = diag_jacobi_greedy_grad(AA, paras)
-% Runs tensor diagonalization using greedy gradient sampling (random sampling option) 
+function [tildeAA, mets] = diag_jacobi_greedy_grad_v2(AA, paras)
+% Runs gradient-greedy diagonalization using precomputed sampled-entry indices 
 
 %
 %% INPUTS 
@@ -18,6 +18,7 @@ function [tildeAA, mets] = diag_jacobi_greedy_grad(AA, paras)
 
 
 %% Set up 
+
 nn = size(AA,1);
 
 if ~isfield(paras, 'maxiter') || isempty(paras.maxiter)
@@ -46,8 +47,12 @@ iter = 1;
 
 %% MAIN 
 % Pre-computation for selection scheme 
-diagIndxVals =  repmat(1:(nn+1):nn^2, [nn,1])' + repmat((0:(nn-1)).*(nn^2), [nn 1]); %% indexing for diagonal tubes 1 x 1 x n
-[pairs_i, pairs_j] = find(triu(true(nn),1)); %find(triu(true(nn),1) + tril(true(nn),-1));
+[pairs_i, pairs_j] = find(triu(true(nn),1));
+dims = [nn nn nn];
+diag_i_idx = sub2ind(dims, pairs_i, pairs_i, pairs_i);
+diag_j_idx = sub2ind(dims, pairs_j, pairs_j, pairs_j);
+iij_idx = sub2ind(dims, pairs_i, pairs_i, pairs_j);
+jji_idx = sub2ind(dims, pairs_j, pairs_j, pairs_i);
 
 
 % Main loop
@@ -56,32 +61,30 @@ while(contBoo)
 	tt = cputime;
 
 	%% greedy selection
-    M_buff = tildeAA(diagIndxVals);     % get diagonal along frontal slices and put in matrix
-    dd = diag(M_buff);                  % diagonal entries (n x 1)
 
 	idx = randperm(N, paras.samplesize);
 	ii_indx = pairs_i(idx);
 	jj_indx = pairs_j(idx);
 
-    M_ij = M_buff(sub2ind([nn,nn], ii_indx, jj_indx)); % Extract sampled indices
-    M_ji = M_buff(sub2ind([nn,nn], jj_indx, ii_indx));
-    dd_ii = dd(ii_indx);
-    dd_jj = dd(jj_indx);
-    all_norms = abs(dd_ii .* M_ij - dd_jj .* M_ji);          % entries a_ii*a_ij - a_jj*a_ji
+    M_ij = tildeAA(iij_idx(idx));
+	    M_ji = tildeAA(jji_idx(idx));
+	    dd_ii = tildeAA(diag_i_idx(idx));
+	    dd_jj = tildeAA(diag_j_idx(idx));
+	    all_norms = abs(dd_ii .* M_ij - dd_jj .* M_ji);          % entries a_ii*a_ij - a_jj*a_ji
     [~, idx_max] = max(all_norms);           % Find maximum in k x k matrix
     
     pp = ii_indx(idx_max);         % Convert back to original n x n indices
     qq = jj_indx(idx_max);
 
 	%% Perform Rotation
-	tildeAA = jacobi_givens(tildeAA, pp, qq);
+	tildeAA = jacobi_givens_pq(tildeAA, pp, qq);
 
 	%% Compute metrics 
 	mets.objErrVec(iter+1) = offdiag_fro_norm(tildeAA);
 	mets.timeVec(iter+1) = cputime - tt;
 
 	%% Check exit Criteria
-	if(mets.objErrVec(iter+1) < paras.tol || iter > paras.maxiter)
+	if(mets.objErrVec(iter+1) < paras.tol || iter >= paras.maxiter)
 		contBoo = false;
 		break
 	else

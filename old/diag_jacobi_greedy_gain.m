@@ -18,6 +18,7 @@ function [tildeAA, mets] = diag_jacobi_greedy_gain(AA, paras)
 
 
 %% Set up 
+
 nn = size(AA,1);
 
 if ~isfield(paras, 'maxiter') || isempty(paras.maxiter)
@@ -68,15 +69,15 @@ while(contBoo)
     qq = jj_indx(idx_max);
 
 	%% Perform Rotation
-	tildeAA = jacobi_givens(tildeAA, pp, qq);
+	tildeAA = jacobi_givens_pq(tildeAA, pp, qq);
 
 	%% Compute metrics 
-	mets.timeVec(iter+1) = cputime - tt;
 	mets.objErrVec(iter+1) = offdiag_fro_norm(tildeAA);
+	mets.timeVec(iter+1) = cputime - tt;
 
 
 	%% Check exit Criteria
-	if(mets.objErrVec(iter+1) < paras.tol || iter > paras.maxiter)
+	if(mets.objErrVec(iter+1) < paras.tol || iter >= paras.maxiter)
 		contBoo = false;
 		break
 	else

@@ -1,6 +1,5 @@
-function [tildeAA, mets] = diag_jacobi_random(AA, paras)
-% Runs tensor diagonalization using random selection 
-
+function [tildeAA, mets] = diag_jacobi_cyclic(AA, paras)
+% Runs tensor diagonalization using cyclic selection 
 %
 %% INPUTS 
 % AA - n x n x n symmetric tensor 
@@ -17,7 +16,8 @@ function [tildeAA, mets] = diag_jacobi_random(AA, paras)
 
 
 %% Set up 
-nn = size(AA,1); 
+
+nn = size(AA,1);
 
 if ~isfield(paras, 'maxiter') || isempty(paras.maxiter)
     paras.maxiter = 100;
@@ -29,7 +29,7 @@ end
 
 
 %% Initialization
-tildeAA = AA;
+tildeAA = AA; 
 mets.objErrVec = [];
 mets.objErrVec(1) = offdiag_fro_norm(tildeAA);
 mets.timeVec = [];
@@ -40,31 +40,34 @@ iter = 1;
 
 %% MAIN 
 % Pre-computation for selection scheme 
-% none required
+[rows, cols] = find(triu(true(nn), 1));
+numPairs = numel(rows);
+indx_pointer = 0;
 
 % Main loop
 while(contBoo)
 
 	tt = cputime;
 
-	%% random selection
-	S = randsample(nn,2);
-	pp = min(S);
-	qq = max(S);
+	%% cyclic selection
+	idx = mod(indx_pointer, numPairs) + 1;
+    pp = rows(idx);
+    qq = cols(idx);
 
 	%% Perform Rotation
-	tildeAA = jacobi_givens(tildeAA, pp, qq);
+	tildeAA = jacobi_givens_pq(tildeAA, pp, qq);
 
 	%% Compute metrics 
 	mets.objErrVec(iter+1) = offdiag_fro_norm(tildeAA);
 	mets.timeVec(iter+1) = cputime - tt;
 
 	%% Check exit Criteria
-	if(mets.objErrVec(iter+1) < paras.tol || iter > paras.maxiter)
+	if(mets.objErrVec(iter+1) < paras.tol || iter >= paras.maxiter)
 		contBoo = false;
 		break
 	else
 		iter = iter+1;
+		indx_pointer = indx_pointer+1;
 	end
 end
 

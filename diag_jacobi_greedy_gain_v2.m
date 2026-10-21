@@ -1,5 +1,5 @@
-function [tildeAA, mets] = diag_jacobi_greedy_gain(AA, paras)
-% Runs tensor diagonalization using greedy gradient sampling (random sampling option) 
+function [tildeAA, mets] = diag_jacobi_greedy_gain_v2(AA, paras)
+% Runs tensor diagonalization using vectorized gain-greedy sampling 
 
 %
 %% INPUTS 
@@ -18,6 +18,7 @@ function [tildeAA, mets] = diag_jacobi_greedy_gain(AA, paras)
 
 
 %% Set up 
+
 nn = size(AA,1);
 
 if ~isfield(paras, 'maxiter') || isempty(paras.maxiter)
@@ -46,7 +47,7 @@ iter = 1;
 
 %% MAIN 
 % Pre-computation for selection scheme 
-[pairs_i, pairs_j] =find(triu(true(nn),1) + tril(true(nn),-1)); %find(triu(true(nn),1) + tril(true(nn),-1));
+[pairs_i, pairs_j] =find(triu(true(nn),1)); %find(triu(true(nn),1) + tril(true(nn),-1));
 
 % Main loop
 while(contBoo)
@@ -54,35 +55,40 @@ while(contBoo)
 	tt = cputime;
 
 	%% greedy selection
-    tic
 	idx = randperm(N, paras.samplesize);
 	ii_indx = pairs_i(idx);
 	jj_indx = pairs_j(idx);
-    toc
     
-    tic
-	gain = zeros(paras.samplesize,1);
-	for kk = 1:paras.samplesize
-		ij_pair_kk = [ii_indx(kk) jj_indx(kk)];
-		[~,~,gain(kk)] = find_theta(tildeAA(ij_pair_kk, ij_pair_kk, ij_pair_kk));
-	end
+	% Evaluate candidate gains together, without computing unused angles.
+	dims = [nn nn nn];
+	ii = ii_indx(:);
+	jj = jj_indx(:);
+	xx = tildeAA(sub2ind(dims, ii, ii, ii));
+	yy = tildeAA(sub2ind(dims, ii, ii, jj));
+	zz = tildeAA(sub2ind(dims, ii, jj, jj));
+	tt_diag = tildeAA(sub2ind(dims, jj, jj, jj));
+
+	b11 = xx.^2 + tt_diag.^2;
+	b12 = 1.5 .* (zz .* tt_diag - xx .* yy);
+	b22 = 2.25 .* (yy.^2 + zz.^2) ...
+	    + 1.5 .* (xx .* zz + yy .* tt_diag) ...
+	    + 0.25 .* b11;
+	gain = 0.5 .* (b22 - b11) ...
+	    + 0.5 .* hypot(b11 - b22, 2 .* b12);
 	[~, idx_max] = max(abs(gain));           % Find maximum 
     pp = ii_indx(idx_max);         % Convert back to original n x n indices
     qq = jj_indx(idx_max);
-    toc
 
 	%% Perform Rotation
-    tic
-	tildeAA = jacobi_givens(tildeAA, pp, qq);
-    toc
+	tildeAA = jacobi_givens_pq(tildeAA, pp, qq);
 
 	%% Compute metrics 
-	mets.timeVec(iter+1) = cputime - tt;
 	mets.objErrVec(iter+1) = offdiag_fro_norm(tildeAA);
+	mets.timeVec(iter+1) = cputime - tt;
 
 
 	%% Check exit Criteria
-	if(mets.objErrVec(iter+1) < paras.tol || iter > paras.maxiter)
+	if(mets.objErrVec(iter+1) < paras.tol || iter >= paras.maxiter)
 		contBoo = false;
 		break
 	else

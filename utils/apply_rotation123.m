@@ -1,6 +1,7 @@
 function rotatedAA = apply_rotation123(AA, Gt)
 % computes rotationAA = AA x1 Gt x2 Gt x3 Gt
 
+
 nn = size(AA,1);
 
 % Mode-1 product

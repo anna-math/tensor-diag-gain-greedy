@@ -4,7 +4,7 @@ MATLAB implementations and numerical experiments for approximately diagonalizing
 
 ## Method
 
-Given an `n × n × n` tensor, each iteration selects an index pair `(p, q)`, computes a rotation from the corresponding `2 × 2 × 2` subtensor, and applies the same orthogonal transformation along all three modes. The local rotation maximizes the sum of squared diagonal entries for that pair.
+Given an `n × n × n` tensor, each iteration selects an index pair `(p, q)`, computes a rotation from the corresponding `2 × 2 × 2` subtensor, and applies the same orthogonal transformation along all three modes. The local rotation maximizes the sum of squared diagonal entries for that pair. All four solvers use `jacobi_givens_pq`, which updates only slices `p` and `q` along each mode instead of constructing and multiplying by a dense rotation matrix. The original dense implementation, `jacobi_givens`, is retained for reference.
 
 The methods differ in how they choose the pair:
 
@@ -23,11 +23,10 @@ Both greedy methods sample without replacement at each iteration. Setting `sampl
 - Statistics and Machine Learning Toolbox for `randsample`, used by the random baseline.
 - No external tensor toolbox is required.
 
-From MATLAB, change to this `final-code` directory and add the implementation and utilities to the path:
+From MATLAB, change to this `final-code` directory and add the utilities to the path:
 
 ```matlab
-addpath(pwd);
-addpath(fullfile(pwd, 'utils'));
+addpath('utils');
 ```
 
 ## Quick start
@@ -35,6 +34,7 @@ addpath(fullfile(pwd, 'utils'));
 This example constructs a symmetric tensor by rotating a diagonal tensor, runs the gain-greedy method, and plots its off-diagonal error:
 
 ```matlab
+addpath('utils');
 rng(0);
 n = 10;
 D = zeros(n, n, n);
@@ -53,7 +53,7 @@ ylabel('Off-diagonal Frobenius norm');
 grid on;
 ```
 
-Replace the solver with `diag_jacobi_greedy_grad` or `diag_jacobi_random` to try another selection rule. See the current-code notes below before using the cyclic method or experiment scripts.
+Replace the solver with `diag_jacobi_greedy_grad` or `diag_jacobi_random` to try another selection rule.
 
 ## Solver interface
 
@@ -65,7 +65,7 @@ Replace the solver with `diag_jacobi_greedy_grad` or `diag_jacobi_random` to try
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
-| `paras.maxiter` | `100` | Iteration limit; see the stopping-condition note below. |
+| `paras.maxiter` | `100` | Iteration limit. |
 | `paras.tol` | `0` | Stop when the off-diagonal Frobenius norm is strictly below this value. |
 | `paras.samplesize` | `n*(n-1)/2` | Candidate count for the greedy methods; use an integer from `1` through `n*(n-1)/2`. Ignored by cyclic and random selection. |
 
@@ -75,13 +75,13 @@ Outputs:
 
 - `T`: the transformed tensor. The routines do not return the accumulated orthogonal transformation.
 - `mets.objErrVec`: off-diagonal Frobenius norm, including the initial value. Only entries `T(i,i,i)` count as diagonal; all other entries contribute to the error.
-- `mets.timeVec`: CPU seconds for each iteration, preceded by an initial zero. Use `cumsum(mets.timeVec)` for cumulative recorded CPU time. Timing boundaries differ slightly between solvers: gain-greedy excludes the error calculation, while the other methods include it.
+- `mets.timeVec`: CPU seconds for each iteration, preceded by an initial zero. Use `cumsum(mets.timeVec)` for cumulative recorded CPU time. Each solver includes pair selection, rotation, and error calculation in its iteration timing.
 
 The reported error is an absolute norm, not squared energy or a relative error. Normalize the input if comparable scales are needed.
 
 ## Experiments
 
-Run these scripts from the `final-code` directory after setting up the MATLAB path:
+Run these scripts from the `final-code` directory. Each script adds `utils` to the MATLAB path:
 
 ```matlab
 exp_compare_baseline
@@ -95,23 +95,15 @@ exp_vary_samplesize_ggain
 | `exp_compare_ggrad_v_ggain.m` | Gradient-greedy versus gain-greedy with sample sizes `n` and `n*(n-1)/2`. |
 | `exp_vary_samplesize_ggain.m` | Gain-greedy with sample sizes `1`, `floor(sqrt(n))`, `n`, and `n*(n-1)/2`. |
 
-The current scripts use `nn = 200`, `sig = 0`, `paras.maxiter = 1000`, and `numTrials = 20`. Edit the parameter block at the top of each script to change the configuration. Full candidate evaluation at this dimension can be expensive; smaller dimensions and fewer trials are useful for initial runs.
+The current scripts use `nn = 50`, `sig = 0`, `paras.maxiter = 1000`, and `numTrials = 20`. Edit the parameter block at the top of each script to change the configuration. Full candidate evaluation at this dimension can be expensive; smaller dimensions and fewer trials are useful for initial runs.
 
 Each script plots mean error against cumulative mean CPU time, and mean error against iteration with a shaded minimum-to-maximum range across trials. With `savebool = true`, figures are saved beside the scripts in `figs/` as MATLAB `.fig` files and 600-DPI PNGs. Filenames include the script name, dimension, and noise level; rerunning the same configuration overwrites its figure files.
 
-The baseline script generates a new tensor for every trial. The other two scripts generate one tensor and reuse it across trials and sample sizes. The scripts do not set a random seed. For repeatable random draws, call `rng(0)` before running a script; recorded CPU times will still vary.
+The baseline script generates a new tensor for every trial. The other two scripts generate one tensor and reuse it across trials and sample sizes. Each script sets `rng(0, 'twister')` before generating tensors and sampling pairs. Edit that seed to run a different reproducible experiment; recorded CPU times will still vary. The sample-size and greedy-method comparison scripts average optional Gaussian noise across all six mode permutations to preserve symmetry.
+
+Plots use blue for cyclic selection, vermillion for random selection, black for gradient-greedy, and teal for gain-greedy. Full-sample greedy curves are solid. In the gain-versus-gradient comparison, `s = n` curves are dashed. In the varying-sample-size experiment, gain-greedy curves use dotted, dash-dot, dashed, and solid styles for `s = 1`, `floor(sqrt(n))`, `n`, and `n*(n-1)/2`, respectively. Shaded bands use the matching curve colors.
 
 Existing results in `figs/` include baseline figures for dimensions 50 and 200, plus sample-size and greedy-method comparisons at dimension 50. These files may reflect settings different from the current script defaults.
-
-## Current-code notes
-
-These implementation details matter when reproducing the experiments:
-
-- `diag_jacobi_cyclic.m` initializes its error using `offdiag(tildeAA)`, but no `offdiag` implementation is included. Change that call to `offdiag_fro_norm(tildeAA)` before running the cyclic baseline.
-- All three experiment scripts normalize a three-dimensional array with `norm(AA, 'fro')`. For MATLAB numeric arrays, replace this with `norm(AA(:))` to compute the tensor Frobenius norm.
-- Solvers check `iter > paras.maxiter` after applying a rotation. Unless tolerance stops them earlier, they perform `maxiter + 1` rotations. With the default tolerance of zero, the strict tolerance comparison cannot trigger for a nonnegative norm.
-- The solvers assume symmetry, but the scripts' optional `sig .* randn(nn,nn,nn)` noise is not symmetrized. The default `sig = 0` preserves symmetry; use symmetric noise when testing nonzero noise under the stated assumptions.
-- Experiment scripts clear the workspace, close figures, and clear the command window when started.
 
 ## Files
 
@@ -121,7 +113,8 @@ final-code/
 ├── diag_jacobi_random.m
 ├── diag_jacobi_greedy_grad.m
 ├── diag_jacobi_greedy_gain.m
-├── jacobi_givens.m                 # Compute and apply one Jacobi rotation
+├── jacobi_givens_pq.m              # Slice-based Jacobi rotation used by all solvers
+├── jacobi_givens.m                 # Original dense rotation for reference
 ├── exp_compare_baseline.m
 ├── exp_compare_ggrad_v_ggain.m
 ├── exp_vary_samplesize_ggain.m

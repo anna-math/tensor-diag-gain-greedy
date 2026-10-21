@@ -1,6 +1,7 @@
 function [rotatedAA] = jacobi_givens(AA, pp, qq)
 %% Given index p,q applied givens rotations to each mode 
 
+
 	nn = size(AA,1);
 	
 	%% Compute Theta

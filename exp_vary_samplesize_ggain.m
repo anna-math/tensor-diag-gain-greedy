@@ -3,14 +3,17 @@
 close all
 clc
 clear
+addpath('utils');
+rng(0, 'twister'); % Reproduce tensor generation and pair sampling
 
 %% Parameters
 nn = 200; % problem dimension
 sig = 0; % noise level
 paras.maxiter = 1000;
-sampSizeVec = [nn (nn^2-nn)/2];
-legendName = {'n', '(n^2-n)/2'};
-lineSpec = {'b', 'r', 'k', 'g'};
+sampSizeVec = [1 floor(sqrt(nn)) nn (nn^2-nn)/2];
+legendName = {'1', 'n^{1/2}', 'n', '\frac{n^2-n}{2}'};
+lineSpec = {'g:', 'g-.', 'g--', 'g-'};
+colorSpec = {[0 158 115]/255, [0 158 115]/255, [0 158 115]/255, [0 158 115]/255}; % Okabe-Ito palette
 numTrials = 20;
 savebool = true
 
@@ -27,39 +30,37 @@ idx = sub2ind([nn nn nn], 1:nn, 1:nn, 1:nn);
 DD(idx) = randi(nn^3, nn, 1);
 XX = randn(nn);
 [Ust,~,~] = svd(XX);
-AA = apply_rotation123(DD, Ust) + sig .* randn(nn,nn,nn);
-AA = AA / norm(AA, 'fro');
+% Average all mode permutations to preserve tensor symmetry.
+noise = randn(nn, nn, nn);
+noise = (noise + permute(noise, [1 3 2]) ...
+    + permute(noise, [2 1 3]) + permute(noise, [2 3 1]) ...
+    + permute(noise, [3 1 2]) + permute(noise, [3 2 1])) / 6;
+AA = apply_rotation123(DD, Ust) + sig .* noise;
+AA = AA / norm(AA(:));
 
 for ss = 1:length(sampSizeVec)
 	paras.samplesize = sampSizeVec(ss);
 
 	mets_ggain_objErrVec = [];
 	mets_ggain_timeVec = [];	
-    mets_ggrad_objErrVec = [];
-	mets_ggrad_timeVec = [];	
 
 	for tt = 1:numTrials
+tt
 
 		%% Apply methods 
-		[~, mets_ggain] = diag_jacobi_greedy_gain(AA, paras);
-        [~, mets_ggrad] = diag_jacobi_greedy_grad(AA, paras);
+		[~, mets_ggain] = diag_jacobi_greedy_gain_v2(AA, paras);
 
 		% Collect metrics 
 		mets_ggain_objErrVec = [mets_ggain_objErrVec; mets_ggain.objErrVec];
 		mets_ggain_timeVec = [mets_ggain_timeVec; mets_ggain.timeVec];
-		mets_ggrad_objErrVec = [mets_ggrad_objErrVec; mets_ggrad.objErrVec];
-		mets_ggrad_timeVec = [mets_ggrad_timeVec; mets_ggrad.timeVec];
 	end
 
 	subplot(1,2,1)
-	plot(cumsum(mean(mets_ggain_timeVec)), mean(mets_ggain_objErrVec), lineSpec{ss}, 'DisplayName', "Gain greedy, s = " + legendName{ss})
+	plot(cumsum(mean(mets_ggain_timeVec)), mean(mets_ggain_objErrVec), lineSpec{ss}, 'Color', colorSpec{ss}, 'DisplayName', "$s = " + legendName{ss} + "$")
 	hold on
-    plot(cumsum(mean(mets_ggrad_timeVec)), mean(mets_ggrad_objErrVec), lineSpec{ss+2}, 'DisplayName', "Gradient-based greedy, s = " + legendName{ss})
-	
 	subplot(1,2,2);
-	plotMinMaxShade(mean(mets_ggain_objErrVec), min(mets_ggain_objErrVec), max(mets_ggain_objErrVec),lineSpec{ss});
+	plotMinMaxShade(mean(mets_ggain_objErrVec), min(mets_ggain_objErrVec), max(mets_ggain_objErrVec),lineSpec{ss}, colorSpec{ss});
 	hold on
-    plotMinMaxShade(mean(mets_ggrad_objErrVec), min(mets_ggrad_objErrVec), max(mets_ggrad_objErrVec),lineSpec{ss+2});
 
 end
 
@@ -72,7 +73,7 @@ end
 subplot(1,2,1)
 xlabel('Computational time')
 ylabel('Off-diagonal error')
-legend('show', 'Location','southwest', 'FontSize', 14)
+legend('show', 'Interpreter', 'latex', 'Location','northeast', 'FontSize', 16)
 
 subplot(1,2,2)
 xlabel('Iteration')
