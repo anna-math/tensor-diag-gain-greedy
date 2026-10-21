@@ -1,6 +1,6 @@
 # Tensor diagonalization with gain-greedy Jacobi rotations
 
-MATLAB implementations and numerical experiments for approximately diagonalizing real, symmetric third-order tensors. The code compares cyclic, random, gradient-greedy, and gain-greedy selection of Jacobi rotation pairs, with an emphasis on how candidate sample size affects convergence and computational cost.
+MATLAB implementations and numerical experiments for approximately diagonalizing real, symmetric third-order tensors. The code compares cyclic, random, gradient-greedy, and gain-greedy selection of Jacobi rotation pairs, emphasizing how candidate sample size affects convergence and computational cost.
 
 ## Method
 
@@ -103,32 +103,9 @@ Each script plots mean error against cumulative mean CPU time, and mean error ag
 
 The baseline script generates a new tensor for every trial. The other two scripts generate one tensor and reuse it across trials and sample sizes. Each script sets `rng(0, 'twister')` before generating tensors and sampling pairs. Edit that seed to run a different reproducible experiment; recorded CPU times will still vary. The sample-size and greedy-method comparison scripts average optional Gaussian noise across all six mode permutations to preserve symmetry.
 
-Plots use blue for cyclic selection, vermillion for random selection, black for gradient-greedy, and teal for gain-greedy. Full-sample greedy curves are solid. In the gain-versus-gradient comparison, `s = n` curves are dashed. In the varying-sample-size experiment, gain-greedy curves use dotted, dash-dot, dashed, and solid styles for `s = 1`, `floor(sqrt(n))`, `n`, and `n*(n-1)/2`, respectively. Shaded bands use the matching curve colors. Legends use MATLAB's LaTeX interpreter, with the full sample count displayed as $\frac{n^2-n}{2}$.
+Plots use blue for cyclic selection, vermillion for random selection, black for gradient-greedy, and teal for gain-greedy. Full-sample greedy curves are solid. In the gain-versus-gradient comparison, `s = n` curves are dashed. In the varying-sample-size experiment, gain-greedy curves use dotted, dash-dot, dashed, and solid styles for `s = 1`, `floor(sqrt(n))`, `n`, and `n*(n-1)/2`, respectively. Shaded bands use the matching curve colors. 
 
 Existing results in `figs/` include baseline figures for dimensions 50 and 200, plus sample-size and greedy-method comparisons at dimensions 50 and 200. These files may reflect settings different from the current script defaults.
-
-## Reopen and export figures
-
-Reopen a saved figure for editing without rerunning the experiment:
-
-```matlab
-fig = openfig(fullfile('figs', 'exp_compare_baseline_nn200_sig0.fig'), ...
-    'new', 'visible');
-set(findall(fig, 'Type', 'legend'), 'Interpreter', 'latex');
-```
-
-Export the current figure as a 600-DPI PNG:
-
-```matlab
-exportgraphics(gcf, 'filename.png', 'Resolution', 600);
-```
-
-To retain edits in a MATLAB figure file, save it with its visibility enabled:
-
-```matlab
-set(gcf, 'Visible', 'on');
-savefig(gcf, 'filename.fig');
-```
 
 ## Files
 
@@ -153,6 +130,3 @@ tensor-diag-gain-greedy/
 └── figs/                          # Saved experiment figures
 ```
 
-## Reference
-
-The rotation helper `utils/find_theta.m` cites De Lathauwer and De Moor (2001), *Independent Component Analysis and (Simultaneous) Third-Order Tensor Diagonalization*, IEEE Transactions on Signal Processing, 49(10).
