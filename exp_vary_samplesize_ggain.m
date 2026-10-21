@@ -8,7 +8,7 @@ rng(0, 'twister'); % Reproduce tensor generation and pair sampling
 
 %% Parameters
 nn = 200; % problem dimension
-sig = 0; % noise level
+sig = 1; % noise level
 paras.maxiter = 1000;
 sampSizeVec = [1 floor(sqrt(nn)) nn (nn^2-nn)/2];
 legendName = {'1', 'n^{1/2}', 'n', '\frac{n^2-n}{2}'};
@@ -45,7 +45,6 @@ for ss = 1:length(sampSizeVec)
 	mets_ggain_timeVec = [];	
 
 	for tt = 1:numTrials
-tt
 
 		%% Apply methods 
 		[~, mets_ggain] = diag_jacobi_greedy_gain_v2(AA, paras);

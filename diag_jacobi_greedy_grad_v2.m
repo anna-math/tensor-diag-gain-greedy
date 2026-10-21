@@ -67,12 +67,11 @@ while(contBoo)
 	jj_indx = pairs_j(idx);
 
     M_ij = tildeAA(iij_idx(idx));
-	    M_ji = tildeAA(jji_idx(idx));
-	    dd_ii = tildeAA(diag_i_idx(idx));
-	    dd_jj = tildeAA(diag_j_idx(idx));
-	    all_norms = abs(dd_ii .* M_ij - dd_jj .* M_ji);          % entries a_ii*a_ij - a_jj*a_ji
-    [~, idx_max] = max(all_norms);           % Find maximum in k x k matrix
-    
+    M_ji = tildeAA(jji_idx(idx));
+    dd_ii = tildeAA(diag_i_idx(idx));
+    dd_jj = tildeAA(diag_j_idx(idx));
+    all_norms = abs(dd_ii .* M_ij - dd_jj .* M_ji);          % entries a_ii*a_ij - a_jj*a_ji
+    [~, idx_max] = max(all_norms);                           % Find maximum in k x k matrix
     pp = ii_indx(idx_max);         % Convert back to original n x n indices
     qq = jj_indx(idx_max);
 

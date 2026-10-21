@@ -7,8 +7,8 @@ addpath('utils');
 rng(0, 'twister'); % Reproduce tensor generation and pair sampling
 
 %% Parameters
-nn = 50; % problem dimension
-sig = 0; % noise level
+nn = 200; % problem dimension
+sig = 1; % noise level
 paras.maxiter = 1000;
 sampSizeVec = [nn (nn^2-nn)/2];
 legendName = {'n', '\frac{n^2-n}{2}'};
@@ -48,8 +48,6 @@ for ss = 1:length(sampSizeVec)
 
 	for tt = 1:numTrials
 
-        tt
-
 		%% Apply methods 
 		[~, mets_ggain] = diag_jacobi_greedy_gain_v2(AA, paras);
         [~, mets_ggrad] = diag_jacobi_greedy_grad_v2(AA, paras);
@@ -64,7 +62,7 @@ for ss = 1:length(sampSizeVec)
 	subplot(1,2,1)
 	plot(cumsum(mean(mets_ggain_timeVec)), mean(mets_ggain_objErrVec), lineSpec{ss}, 'Color', colorSpec{ss}, 'DisplayName', "Gain greedy, $s = " + legendName{ss} + "$")
 	hold on
-    plot(cumsum(mean(mets_ggrad_timeVec)), mean(mets_ggrad_objErrVec), lineSpec{ss+2}, 'Color', colorSpec{ss+2}, 'DisplayName', "Gradient-based greedy, $s = " + legendName{ss} + "$")
+    plot(cumsum(mean(mets_ggrad_timeVec)), mean(mets_ggrad_objErrVec), lineSpec{ss+2}, 'Color', colorSpec{ss+2}, 'DisplayName', "Jacobi-G-max, $s = " + legendName{ss} + "$")
 	
 	subplot(1,2,2);
 	plotMinMaxShade(mean(mets_ggain_objErrVec), min(mets_ggain_objErrVec), max(mets_ggain_objErrVec),lineSpec{ss}, colorSpec{ss});
