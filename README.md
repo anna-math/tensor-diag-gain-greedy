@@ -117,11 +117,10 @@ tensor-diag-gain-greedy/
 ├── diag_jacobi_greedy_grad_v2.m     # Precomputed indices and sampled-entry extraction
 ├── diag_jacobi_greedy_gain_v2.m     # Vectorized candidate gain evaluation
 ├── jacobi_givens_pq.m              # Slice-based Jacobi rotation used by all solvers
-├── jacobi_givens.m                 # Original dense rotation for reference
 ├── exp_compare_baseline.m
 ├── exp_compare_ggrad_v_ggain.m
 ├── exp_vary_samplesize_ggain.m
-├── old/                           # Earlier greedy implementations
+├── old/                           # Earlier implementations of greedy methods and jacobi_givens
 ├── utils/
 │   ├── apply_rotation123.m         # Apply a matrix along all three modes
 │   ├── find_theta.m                # Compute rotation angle and predicted gain
