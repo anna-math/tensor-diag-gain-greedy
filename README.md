@@ -33,7 +33,7 @@ Change MATLAB's current directory to the repository root, then add the utilities
 addpath('utils');
 ```
 
-The experiment adds this path automatically. Archived code in `old/` is not required; keep that folder off the MATLAB path when running the active implementation.
+The experiment adds this path automatically. 
 
 ## Quick start
 
