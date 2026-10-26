@@ -1,6 +1,6 @@
 # Tensor diagonalization with gain-greedy Jacobi rotations
 
-MATLAB implementations of Jacobi methods for approximately diagonalizing real, symmetric third-order tensors. The active experiment compares cyclic selection, threshold-based Jacobi-G, Jacobi-G-max, and gain-greedy selection.
+MATLAB implementations of Jacobi methods for approximately diagonalizing real, symmetric third-order tensors. The experiment compares cyclic selection, threshold-based Jacobi-G, Jacobi-G-max, and gain-greedy selection.
 
 ## Methods
 
@@ -17,7 +17,7 @@ For symmetric tensors, `A(j,j,i) = A(i,j,j)`.
 | Function | Pair selection |
 | --- | --- |
 | `diag_jacobi_cyclic` | Visits pairs cyclically in MATLAB's upper-triangular, column-major order. |
-| `diag_jacobi_g` | Scans pairs cyclically and accepts a pair when its gradient score exceeds `2/(5*n)` times the Euclidean norm of all pair scores. This threshold coefficient is currently hardcoded. |
+| `diag_jacobi_g` | Scans pairs cyclically and accepts a pair when its gradient score exceeds `epsilon = 2/(5*n)` times the Euclidean norm of all pair scores. This threshold coefficient is currently hardcoded. |
 | `diag_jacobi_g_max` | Selects the largest gradient score among sampled pairs; the default evaluates all pairs. |
 | `diag_jacobi_gain` | Selects the largest predicted increase in diagonal energy among sampled pairs, using vectorized gain evaluation. |
 
@@ -61,30 +61,6 @@ grid on;
 
 Replace `diag_jacobi_gain` with another function from the methods table to compare selection rules.
 
-## Solver interface
-
-```matlab
-[T, mets] = diag_jacobi_gain(A, paras);
-```
-
-The common interface accepts a real, symmetric `n × n × n` tensor with `n >= 2` and a parameter structure. Pass `struct()` to use defaults; missing or empty fields receive their defaults.
-
-| Parameter | Default | Meaning |
-| --- | --- | --- |
-| `paras.maxiter` | `100` | Requested iteration limit. |
-| `paras.tol` | `0` | Off-diagonal Frobenius norm stopping threshold, using a strict comparison. |
-| `paras.samplesize` | `n*(n-1)/2` | Number of candidate pairs for `diag_jacobi_g_max` and `diag_jacobi_gain`; use an integer from `1` through `n*(n-1)/2`. Unused by cyclic and threshold-based Jacobi-G selection. |
-
-The two sampled methods draw candidates without replacement each iteration. Full sampling gives the global maximum over pair scores; smaller samples give a subsampled variant.
-
-Outputs:
-
-- `T`: the transformed tensor; the accumulated orthogonal matrix is not returned.
-- `mets.objErrVec`: off-diagonal Frobenius norm, including the initial value. Only entries `T(i,i,i)` count as diagonal.
-- `mets.timeVec`: recorded CPU seconds per accepted rotation, preceded by zero. Use `cumsum(mets.timeVec)` for cumulative recorded time.
-
-The error is an absolute norm rather than squared energy. Normalizing the input makes error scales comparable.
-
 ## Baseline experiment
 
 From the repository root, run:
@@ -95,34 +71,8 @@ exp_compare_baseline
 
 The current configuration uses `nn = 50`, `sig = 1`, `paras.maxiter = 10000`, and `numTrials = 20`. Edit the parameter block at the top of the script to change these values. Both maximum-based methods use all pairs by default.
 
-Each trial generates a diagonal tensor with random integer diagonal entries, rotates it with an orthogonal matrix obtained from an SVD of a Gaussian matrix, adds `sig` times an i.i.d. standard Gaussian noise tensor, and normalizes the result to unit Frobenius norm. The active baseline currently adds this noise directly. Each trial uses the same generated input for all four methods. The script sets `rng(0, 'twister')` for reproducible random draws; recorded times vary between runs.
-
-The figure shows mean error against cumulative mean recorded CPU time and mean error against iteration, with shaded minimum-to-maximum ranges across trials. Cyclic curves are blue, Jacobi-G-max curves black, and gain-greedy curves teal. Jacobi-G is dashed red in the time plot and solid vermillion in the iteration plot. Legends use MATLAB's LaTeX interpreter.
-
 With `savebool = true`, the script writes `.fig` files and 600-DPI PNGs to `figs/`. Filenames include the script name, dimension, and noise level. Rerunning the same configuration overwrites those outputs. Existing figures may reflect earlier code or parameter settings.
 
-## Reopen and export figures
-
-Edit an existing figure without rerunning the experiment:
-
-```matlab
-fig = openfig(fullfile('figs', 'exp_compare_baseline_nn50_sig1.fig'), ...
-    'new', 'visible');
-set(findall(fig, 'Type', 'legend'), 'Interpreter', 'latex');
-```
-
-Export the current figure:
-
-```matlab
-exportgraphics(gcf, 'filename.png', 'Resolution', 600);
-```
-
-Save an editable figure with its window enabled:
-
-```matlab
-set(gcf, 'Visible', 'on');
-savefig(gcf, 'filename.fig');
-```
 
 ## Files
 
