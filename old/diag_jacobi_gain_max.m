@@ -1,5 +1,5 @@
-function [tildeAA, mets] = diag_jacobi_greedy_grad_v3(AA, paras)
-% Runs gradient-greedy diagonalization using precomputed sampled-entry indices 
+function [tildeAA, mets] = diag_jacobi_gain(AA, paras)
+% Runs tensor diagonalization using vectorized gain-greedy sampling 
 
 %
 %% INPUTS 
@@ -44,17 +44,10 @@ mets.timeVec(1) = 0;
 contBoo = true;
 iter = 1;
 
-eps2 = 2/(5*nn);
 
 %% MAIN 
 % Pre-computation for selection scheme 
-[pairs_i, pairs_j] = find(triu(true(nn),1));
-dims = [nn nn nn];
-diag_i_idx = sub2ind(dims, pairs_i, pairs_i, pairs_i);
-diag_j_idx = sub2ind(dims, pairs_j, pairs_j, pairs_j);
-iij_idx = sub2ind(dims, pairs_i, pairs_i, pairs_j);
-jji_idx = sub2ind(dims, pairs_j, pairs_j, pairs_i);
-
+[pairs_i, pairs_j] =find(triu(true(nn),1)); %find(triu(true(nn),1) + tril(true(nn),-1));
 
 % Main loop
 while(contBoo)
@@ -62,21 +55,29 @@ while(contBoo)
 	tt = cputime;
 
 	%% greedy selection
-
 	idx = randperm(N, paras.samplesize);
 	ii_indx = pairs_i(idx);
 	jj_indx = pairs_j(idx);
+    
+	% Evaluate candidate gains together, without computing unused angles.
+	dims = [nn nn nn];
+	ii = ii_indx(:);
+	jj = jj_indx(:);
+	xx = tildeAA(sub2ind(dims, ii, ii, ii));
+	yy = tildeAA(sub2ind(dims, ii, ii, jj));
+	zz = tildeAA(sub2ind(dims, ii, jj, jj));
+	tt_diag = tildeAA(sub2ind(dims, jj, jj, jj));
 
-    M_ij = tildeAA(iij_idx(idx));
-    M_ji = tildeAA(jji_idx(idx));
-    dd_ii = tildeAA(diag_i_idx(idx));
-    dd_jj = tildeAA(diag_j_idx(idx));
-    all_norms = abs(dd_ii .* M_ij - dd_jj .* M_ji);          % entries a_ii*a_ij - a_jj*a_ji
-    all_norms(all_norms < eps2*norm(all_norms)) = 0;
-    buff = all_norms > eps2*norm(all_norms);
-    idx_pick = randsample(1:N, 1, 'true',buff / sum(lbuff));
-    pp = ii_indx(idx_pick);         % Convert back to original n x n indices
-    qq = jj_indx(idx_pick);
+	b11 = xx.^2 + tt_diag.^2;
+	b12 = 1.5 .* (zz .* tt_diag - xx .* yy);
+	b22 = 2.25 .* (yy.^2 + zz.^2) ...
+	    + 1.5 .* (xx .* zz + yy .* tt_diag) ...
+	    + 0.25 .* b11;
+	gain = 0.5 .* (b22 - b11) ...
+	    + 0.5 .* hypot(b11 - b22, 2 .* b12);
+	[~, idx_max] = max(abs(gain));           % Find maximum 
+    pp = ii_indx(idx_max);         % Convert back to original n x n indices
+    qq = jj_indx(idx_max);
 
 	%% Perform Rotation
 	tildeAA = jacobi_givens_pq(tildeAA, pp, qq);
@@ -84,6 +85,7 @@ while(contBoo)
 	%% Compute metrics 
 	mets.objErrVec(iter+1) = offdiag_fro_norm(tildeAA);
 	mets.timeVec(iter+1) = cputime - tt;
+
 
 	%% Check exit Criteria
 	if(mets.objErrVec(iter+1) < paras.tol || iter >= paras.maxiter)

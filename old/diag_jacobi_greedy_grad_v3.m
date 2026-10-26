@@ -50,47 +50,55 @@ eps2 = 2/(5*nn);
 % Pre-computation for selection scheme 
 [pairs_i, pairs_j] = find(triu(true(nn),1));
 dims = [nn nn nn];
+numPairs = numel(pairs_i);
 diag_i_idx = sub2ind(dims, pairs_i, pairs_i, pairs_i);
 diag_j_idx = sub2ind(dims, pairs_j, pairs_j, pairs_j);
 iij_idx = sub2ind(dims, pairs_i, pairs_i, pairs_j);
 jji_idx = sub2ind(dims, pairs_j, pairs_j, pairs_i);
 
+M_ij = tildeAA(iij_idx);
+M_ji = tildeAA(jji_idx);
+dd_ii = tildeAA(diag_i_idx);
+dd_jj = tildeAA(diag_j_idx);
+all_norms = abs(dd_ii .* M_ij - dd_jj .* M_ji);          % entries a_ii*a_ij - a_jj*a_ji
+norm_allnorms = norm(all_norms);
+indx_pointer = 0;
 
 % Main loop
 while(contBoo)
 
 	tt = cputime;
 
-	%% greedy selection
+    %% cyclic selection
+    idx = mod(indx_pointer, numPairs) + 1;
+    if(all_norms(idx) > eps2 * norm_allnorms)
+        pp = pairs_i(idx);
+        qq = pairs_j(idx);
 
-	idx = randperm(N, paras.samplesize);
-	ii_indx = pairs_i(idx);
-	jj_indx = pairs_j(idx);
+        %% Perform Rotation
+    	tildeAA = jacobi_givens_pq(tildeAA, pp, qq);
 
-    M_ij = tildeAA(iij_idx(idx));
-    M_ji = tildeAA(jji_idx(idx));
-    dd_ii = tildeAA(diag_i_idx(idx));
-    dd_jj = tildeAA(diag_j_idx(idx));
-    all_norms = abs(dd_ii .* M_ij - dd_jj .* M_ji);          % entries a_ii*a_ij - a_jj*a_ji
-    all_norms(all_norms < eps2*norm(all_norms)) = 0;
-    buff = all_norms > eps2*norm(all_norms);
-    idx_pick = randsample(1:N, 1, 'true', buff / sum(buff));
-    pp = ii_indx(idx_pick);         % Convert back to original n x n indices
-    qq = jj_indx(idx_pick);
+    	%% Compute metrics 
+    	mets.objErrVec(iter+1) = offdiag_fro_norm(tildeAA);
+    	mets.timeVec(iter+1) = cputime - tt;
+        iter = iter+1;
 
-	%% Perform Rotation
-	tildeAA = jacobi_givens_pq(tildeAA, pp, qq);
+        %% Update lambda matrix
+        M_ij = tildeAA(iij_idx);
+        M_ji = tildeAA(jji_idx);
+        dd_ii = tildeAA(diag_i_idx);
+        dd_jj = tildeAA(diag_j_idx);
+        all_norms = abs(dd_ii .* M_ij - dd_jj .* M_ji);          % entries a_ii*a_ij - a_jj*a_ji
+        norm_allnorms = norm(all_norms);
 
-	%% Compute metrics 
-	mets.objErrVec(iter+1) = offdiag_fro_norm(tildeAA);
-	mets.timeVec(iter+1) = cputime - tt;
+    end
 
 	%% Check exit Criteria
-	if(mets.objErrVec(iter+1) < paras.tol || iter >= paras.maxiter)
+	if(mets.objErrVec(iter) < paras.tol || iter >= paras.maxiter)
 		contBoo = false;
 		break
-	else
-		iter = iter+1;
+    else
+		indx_pointer = indx_pointer+1;
 	end
 end
 

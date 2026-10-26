@@ -10,12 +10,12 @@ rng(0, 'twister'); % Reproduce tensor generation and pair sampling
 nn = 200; % problem dimension
 sig = 1; % noise level
 paras.maxiter = 1000;
-sampSizeVec = [nn (nn^2-nn)/2];
-legendName = {'n', '\frac{n^2-n}{2}'};
-lineSpec = {'g--', 'g-', 'k--', 'k-'};
-colorSpec = {[0 158 115]/255, [0 158 115]/255, [0 0 0], [0 0 0]}; % Okabe-Ito palette
+sampSizeVec = [1 floor(sqrt(nn)) nn (nn^2-nn)/2];
+legendName = {'1', 'n^{1/2}', 'n', '\frac{n^2-n}{2}'};
+lineSpec = {'g:', 'g-.', 'g--', 'g-'};
+colorSpec = {[0 158 115]/255, [0 158 115]/255, [0 158 115]/255, [0 158 115]/255}; % Okabe-Ito palette
 numTrials = 20;
-savebool = true
+savebool = true;
 
 
 
@@ -43,31 +43,23 @@ for ss = 1:length(sampSizeVec)
 
 	mets_ggain_objErrVec = [];
 	mets_ggain_timeVec = [];	
-    mets_ggrad_objErrVec = [];
-	mets_ggrad_timeVec = [];	
 
 	for tt = 1:numTrials
 
 		%% Apply methods 
 		[~, mets_ggain] = diag_jacobi_greedy_gain_v2(AA, paras);
-        [~, mets_ggrad] = diag_jacobi_greedy_grad_v2(AA, paras);
 
 		% Collect metrics 
 		mets_ggain_objErrVec = [mets_ggain_objErrVec; mets_ggain.objErrVec];
 		mets_ggain_timeVec = [mets_ggain_timeVec; mets_ggain.timeVec];
-		mets_ggrad_objErrVec = [mets_ggrad_objErrVec; mets_ggrad.objErrVec];
-		mets_ggrad_timeVec = [mets_ggrad_timeVec; mets_ggrad.timeVec];
 	end
 
 	subplot(1,2,1)
-	plot(cumsum(mean(mets_ggain_timeVec)), mean(mets_ggain_objErrVec), lineSpec{ss}, 'Color', colorSpec{ss}, 'DisplayName', "Gain greedy, $s = " + legendName{ss} + "$")
+	plot(cumsum(mean(mets_ggain_timeVec)), mean(mets_ggain_objErrVec), lineSpec{ss}, 'Color', colorSpec{ss}, 'DisplayName', "$s = " + legendName{ss} + "$")
 	hold on
-    plot(cumsum(mean(mets_ggrad_timeVec)), mean(mets_ggrad_objErrVec), lineSpec{ss+2}, 'Color', colorSpec{ss+2}, 'DisplayName', "Jacobi-G-max, $s = " + legendName{ss} + "$")
-	
 	subplot(1,2,2);
 	plotMinMaxShade(mean(mets_ggain_objErrVec), min(mets_ggain_objErrVec), max(mets_ggain_objErrVec),lineSpec{ss}, colorSpec{ss});
 	hold on
-    plotMinMaxShade(mean(mets_ggrad_objErrVec), min(mets_ggrad_objErrVec), max(mets_ggrad_objErrVec),lineSpec{ss+2}, colorSpec{ss+2});
 
 end
 
@@ -80,7 +72,7 @@ end
 subplot(1,2,1)
 xlabel('Computational time')
 ylabel('Off-diagonal error')
-legend('show', 'Interpreter', 'latex', 'Location','southwest', 'FontSize', 14)
+legend('show', 'Interpreter', 'latex', 'Location','northeast', 'FontSize', 16)
 
 subplot(1,2,2)
 xlabel('Iteration')

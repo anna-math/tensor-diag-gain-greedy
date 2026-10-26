@@ -9,27 +9,24 @@ rng(0, 'twister'); % Reproduce tensor generation and pair sampling
 %% Parameters
 nn = 50; % problem dimension
 sig = 1; % noise level
-paras.maxiter = 2000;
-numTrials = 2;
+paras.maxiter = 5000;
+numTrials = 20;
 lineSpec = {'b', 'r', 'k-', 'g-'};
 colorSpec = {[0 114 178]/255, [213 94 0]/255, [0 0 0], [0 158 115]/255}; % Okabe-Ito palette
-savebool = false
+savebool = true;
 
 mets_cyclic_objErrVec = [];
-mets_random_objErrVec = [];
-mets_ggrad_objErrVec = [];
-mets_ggrad2_objErrVec = [];
-mets_ggain_objErrVec = [];
+mets_gred_objErrVec = [];
+mets_gmax_objErrVec = [];
+mets_gain_objErrVec = [];
 
 mets_cyclic_timeVec = [];
-mets_random_timeVec = [];
-mets_ggrad_timeVec = [];
-mets_ggrad2_timeVec = [];
-mets_ggain_timeVec = [];
+mets_gred_timeVec = [];
+mets_gmax_timeVec = [];
+mets_gain_timeVec = [];
 
 for tt = 1:numTrials
 tt
-
 	%% Generate AA 
 	DD = zeros(nn, nn, nn);
 	idx = sub2ind([nn nn nn], 1:nn, 1:nn, 1:nn);
@@ -37,29 +34,29 @@ tt
 	XX = randn(nn);
 	[Ust,~,~] = svd(XX);
 	% Average all mode permutations to preserve tensor symmetry.
-	noise = randn(nn, nn, nn);
+    noise = randn(nn, nn, nn);
+    noise = (noise + permute(noise, [1 3 2]) ...
+        + permute(noise, [2 1 3]) + permute(noise, [2 3 1]) ...
+        + permute(noise, [3 1 2]) + permute(noise, [3 2 1])) / 6;
 	AA = apply_rotation123(DD, Ust) + sig .* noise;
 	AA = AA / norm(AA(:));
 
 	%% Apply methods 
 	[~, mets_cyclic] = diag_jacobi_cyclic(AA, paras);
-	[~, mets_random] = diag_jacobi_random(AA, paras);
-	[~, mets_ggrad] = diag_jacobi_greedy_grad_v2(AA, paras);
-	[~, mets_ggain] = diag_jacobi_greedy_gain_v2(AA, paras);
-	[~, mets_ggrad2] = diag_jacobi_greedy_grad_v3(AA, paras);
+	[~, mets_gred] = diag_jacobi_g(AA, paras);
+	[~, mets_gmax] = diag_jacobi_g_max(AA, paras);
+	[~, mets_gain] = diag_jacobi_gain(AA, paras);
 
 	% Collect metrics 
 	mets_cyclic_objErrVec = [mets_cyclic_objErrVec; mets_cyclic.objErrVec];
-	mets_random_objErrVec = [mets_random_objErrVec; mets_random.objErrVec];
-	mets_ggrad_objErrVec = [mets_ggrad_objErrVec; mets_ggrad.objErrVec];
-	mets_ggrad2_objErrVec = [mets_ggrad2_objErrVec; mets_ggrad2.objErrVec];
-	mets_ggain_objErrVec = [mets_ggain_objErrVec; mets_ggain.objErrVec];
+	mets_gred_objErrVec = [mets_gred_objErrVec; mets_gred.objErrVec];
+	mets_gmax_objErrVec = [mets_gmax_objErrVec; mets_gmax.objErrVec];
+	mets_gain_objErrVec = [mets_gain_objErrVec; mets_gain.objErrVec];
     
 	mets_cyclic_timeVec = [mets_cyclic_timeVec; mets_cyclic.timeVec];
-	mets_random_timeVec = [mets_random_timeVec; mets_random.timeVec];
-	mets_ggrad_timeVec = [mets_ggrad_timeVec; mets_ggrad.timeVec];
-	mets_ggrad2_timeVec = [mets_ggrad2_timeVec; mets_ggrad2.timeVec];
-	mets_ggain_timeVec = [mets_ggain_timeVec; mets_ggain.timeVec];
+	mets_gred_timeVec = [mets_gred_timeVec; mets_gred.timeVec];
+	mets_gmax_timeVec = [mets_gmax_timeVec; mets_gmax.timeVec];
+	mets_gain_timeVec = [mets_gain_timeVec; mets_gain.timeVec];
 
 end
 
@@ -70,25 +67,23 @@ end
 
 % Plot all methods
 fig = figure('Color', 'w', 'Position', [100 100 1400 500]);
-
 ax1 = subplot(1,2,1);
-plot(cumsum(mean(mets_cyclic_timeVec)), mean(mets_cyclic_objErrVec), lineSpec{1}, 'Color', colorSpec{1}, 'DisplayName', 'Cyclic')
+semilogy(cumsum(mean(mets_cyclic_timeVec)), mean(mets_cyclic_objErrVec), lineSpec{1}, 'Color', colorSpec{1}, 'DisplayName', 'Cyclic')
 hold on
-plot(cumsum(mean(mets_random_timeVec)), mean(mets_random_objErrVec), lineSpec{2}, 'Color', colorSpec{2}, 'DisplayName', 'Random')
-plot(cumsum(mean(mets_ggrad_timeVec)), mean(mets_ggrad_objErrVec), lineSpec{3}, 'Color', colorSpec{3}, 'DisplayName', 'Jacobi-G-max')
-plot(cumsum(mean(mets_ggrad2_timeVec)), mean(mets_ggrad2_objErrVec), '--', 'Color','r', 'DisplayName', 'Jacobi-G')
-plot(cumsum(mean(mets_ggain_timeVec)), mean(mets_ggain_objErrVec), lineSpec{4}, 'Color', colorSpec{4}, 'DisplayName', 'Gain greedy')
-xlabel('Computational time')
+semilogy(cumsum(mean(mets_gred_timeVec)), mean(mets_gred_objErrVec), lineSpec{2}, 'Color', colorSpec{2}, 'DisplayName', 'Jacobi-G')
+semilogy(cumsum(mean(mets_gmax_timeVec)), mean(mets_gmax_objErrVec), lineSpec{3}, 'Color', colorSpec{3}, 'DisplayName', 'Jacobi-G-max')
+semilogy(cumsum(mean(mets_gain_timeVec)), mean(mets_gain_objErrVec), lineSpec{4}, 'Color', colorSpec{4}, 'DisplayName', 'Gain greedy')
+xlabel('Computation time (seconds)')
 ylabel('Off-diagonal error')
 legend('show', 'Interpreter', 'latex', 'Location', 'northeast', 'FontSize', 16)
 
 ax2 = subplot(1,2,2);
 plotMinMaxShade(mean(mets_cyclic_objErrVec), min(mets_cyclic_objErrVec), max(mets_cyclic_objErrVec), lineSpec{1}, colorSpec{1});
 hold on
-plotMinMaxShade(mean(mets_random_objErrVec), min(mets_random_objErrVec), max(mets_random_objErrVec), lineSpec{2}, colorSpec{2});
-plotMinMaxShade(mean(mets_ggrad_objErrVec), min(mets_ggrad_objErrVec), max(mets_ggrad_objErrVec), lineSpec{3}, colorSpec{3});
-plotMinMaxShade(mean(mets_ggrad2_objErrVec), min(mets_ggrad2_objErrVec), max(mets_ggrad2_objErrVec), '--', 'r');
-plotMinMaxShade(mean(mets_ggain_objErrVec), min(mets_ggain_objErrVec), max(mets_ggain_objErrVec), lineSpec{4}, colorSpec{4});
+plotMinMaxShade(mean(mets_gred_objErrVec), min(mets_gred_objErrVec), max(mets_gred_objErrVec), lineSpec{2}, colorSpec{2});
+plotMinMaxShade(mean(mets_gmax_objErrVec), min(mets_gmax_objErrVec), max(mets_gmax_objErrVec), lineSpec{3}, colorSpec{3});
+plotMinMaxShade(mean(mets_gain_objErrVec), min(mets_gain_objErrVec), max(mets_gain_objErrVec), lineSpec{4}, colorSpec{4});
+yscale log
 xlabel('Iteration')
 ylabel('Off-diagonal error')
 grid off
