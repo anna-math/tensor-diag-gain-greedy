@@ -91,7 +91,6 @@ tensor-diag-gain-greedy/
 │   ├── offdiag_fro_norm.m
 │   └── plotMinMaxShade.m
 ├── figs/
-└── old/                          # Archived code, not needed by active methods
 ```
 
 ## Reference
