@@ -9,7 +9,7 @@ Each iteration selects a pair `(p, q)`, computes a rotation from its `2 × 2 × 
 For the current tensor `A`, define the gradient score
 
 $$
-g_{ij}=\left|A_{iii}A_{iij}-A_{jjj}A_{jji}\right|,\qquad i<j.
+g_{ij}=\left|A_{iii}A_{iij}-A_{jjj}A_{jji}\right|,\qquad i < j.
 $$
 
 For symmetric tensors, `A(j,j,i) = A(i,j,j)`.
