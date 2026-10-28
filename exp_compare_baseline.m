@@ -7,9 +7,9 @@ addpath('utils');
 rng(0, 'twister'); % Reproduce tensor generation and pair sampling
 
 %% Parameters
-nn = 50; % problem dimension
-sig = 1; % noise level
-paras.maxiter = 5000;
+nn = 10; % problem dimension
+sig = 1e-1; % noise level
+paras.maxiter = 200;
 numTrials = 20;
 lineSpec = {'b', 'r', 'k-', 'g-'};
 colorSpec = {[0 114 178]/255, [213 94 0]/255, [0 0 0], [0 158 115]/255}; % Okabe-Ito palette
@@ -66,8 +66,8 @@ end
 % ------ Plotting ------ %
 
 % Plot all methods
-fig = figure('Color', 'w', 'Position', [100 100 1400 500]);
-ax1 = subplot(1,2,1);
+figTime = figure('Color', 'w', 'Position', [100 100 500 400]);
+
 semilogy(cumsum(mean(mets_cyclic_timeVec)), mean(mets_cyclic_objErrVec), lineSpec{1}, 'Color', colorSpec{1}, 'DisplayName', 'Cyclic')
 hold on
 semilogy(cumsum(mean(mets_gred_timeVec)), mean(mets_gred_objErrVec), lineSpec{2}, 'Color', colorSpec{2}, 'DisplayName', 'Jacobi-G')
@@ -76,8 +76,10 @@ semilogy(cumsum(mean(mets_gain_timeVec)), mean(mets_gain_objErrVec), lineSpec{4}
 xlabel('Computation time (seconds)')
 ylabel('Off-diagonal error')
 legend('show', 'Interpreter', 'latex', 'Location', 'northeast', 'FontSize', 16)
+ax1 = gca;
 
-ax2 = subplot(1,2,2);
+figIter = figure('Color', 'w', 'Position', [650 100 500 400]);
+
 plotMinMaxShade(mean(mets_cyclic_objErrVec), min(mets_cyclic_objErrVec), max(mets_cyclic_objErrVec), lineSpec{1}, colorSpec{1});
 hold on
 plotMinMaxShade(mean(mets_gred_objErrVec), min(mets_gred_objErrVec), max(mets_gred_objErrVec), lineSpec{2}, colorSpec{2});
@@ -87,11 +89,12 @@ yscale log
 xlabel('Iteration')
 ylabel('Off-diagonal error')
 grid off
+ax2 = gca;
 
 % Fonts and line widths
 set([ax1 ax2], 'FontSize', 18);
-set(findall(fig, 'Type', 'text'), 'FontSize', 20);
-set(findall(fig, 'Type', 'line'), 'LineWidth', 2);
+set(findall([figTime figIter], 'Type', 'text'), 'FontSize', 20);
+set(findall([figTime figIter], 'Type', 'line'), 'LineWidth', 2);
 
 % Match horizontal and vertical limits
 yl = [min(ax1.YLim(1), ax2.YLim(1)), max(ax1.YLim(2), ax2.YLim(2))];
@@ -108,8 +111,10 @@ if savebool
     filename = fullfile(figDir, ...
         sprintf('%s_nn%d_sig%g', scriptName, nn, sig));
 
-    savefig(fig, [filename '.fig']);
-    exportgraphics(fig, [filename '.png'], 'Resolution', 600);
+    savefig(figTime, [filename '_cputime.fig']);
+    exportgraphics(figTime, [filename '_cputime.png'], 'Resolution', 600);
+    savefig(figIter, [filename '_iterations.fig']);
+    exportgraphics(figIter, [filename '_iterations.png'], 'Resolution', 600);
 end
 
 
