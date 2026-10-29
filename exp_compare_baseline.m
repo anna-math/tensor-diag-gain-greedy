@@ -7,9 +7,9 @@ addpath('utils');
 rng(0, 'twister'); % Reproduce tensor generation and pair sampling
 
 %% Parameters
-nn = 10; % problem dimension
-sig = 1e-1; % noise level
-paras.maxiter = 200;
+nn = 100; % problem dimension
+sig = 1; % noise level
+paras.maxiter = 16000;
 numTrials = 20;
 lineSpec = {'b', 'r', 'k-', 'g-'};
 colorSpec = {[0 114 178]/255, [213 94 0]/255, [0 0 0], [0 158 115]/255}; % Okabe-Ito palette
