@@ -1,15 +1,15 @@
 %% Baseline comparison across all four methods 
 
+function exp_compare_baseline(nn,sig)
 close all
-clc
-clear
+
 addpath('utils');
 rng(0, 'twister'); % Reproduce tensor generation and pair sampling
 
 %% Parameters
-nn = 100; % problem dimension
-sig = 1; % noise level
-paras.maxiter = 16000;
+%nn = 50; % problem dimension
+%sig = 2; % noise level
+paras.maxiter = 3*nn^2;
 numTrials = 20;
 lineSpec = {'b', 'r', 'k-', 'g-'};
 colorSpec = {[0 114 178]/255, [213 94 0]/255, [0 0 0], [0 158 115]/255}; % Okabe-Ito palette
@@ -26,7 +26,6 @@ mets_gmax_timeVec = [];
 mets_gain_timeVec = [];
 
 for tt = 1:numTrials
-tt
 	%% Generate AA 
 	DD = zeros(nn, nn, nn);
 	idx = sub2ind([nn nn nn], 1:nn, 1:nn, 1:nn);
@@ -38,7 +37,7 @@ tt
     noise = (noise + permute(noise, [1 3 2]) ...
         + permute(noise, [2 1 3]) + permute(noise, [2 3 1]) ...
         + permute(noise, [3 1 2]) + permute(noise, [3 2 1])) / 6;
-	AA = apply_rotation123(DD, Ust) + sig .* noise;
+	AA = apply_rotation123(DD, Ust) + sig.*nn^2 .* noise;
 	AA = AA / norm(AA(:));
 
 	%% Apply methods 
@@ -68,26 +67,35 @@ end
 % Plot all methods
 figTime = figure('Color', 'w', 'Position', [100 100 500 400]);
 
-semilogy(cumsum(mean(mets_cyclic_timeVec)), mean(mets_cyclic_objErrVec), lineSpec{1}, 'Color', colorSpec{1}, 'DisplayName', 'Cyclic')
+plotMinMaxShade(cumsum(mean(mets_cyclic_timeVec)),  mean(mets_cyclic_objErrVec), min(mets_cyclic_objErrVec), max(mets_cyclic_objErrVec), lineSpec{1}, colorSpec{1}, 'Cyclic')
 hold on
-semilogy(cumsum(mean(mets_gred_timeVec)), mean(mets_gred_objErrVec), lineSpec{2}, 'Color', colorSpec{2}, 'DisplayName', 'Jacobi-G')
-semilogy(cumsum(mean(mets_gmax_timeVec)), mean(mets_gmax_objErrVec), lineSpec{3}, 'Color', colorSpec{3}, 'DisplayName', 'Jacobi-G-max')
-semilogy(cumsum(mean(mets_gain_timeVec)), mean(mets_gain_objErrVec), lineSpec{4}, 'Color', colorSpec{4}, 'DisplayName', 'Gain greedy')
+plotMinMaxShade(cumsum(mean(mets_gred_timeVec)), mean(mets_gred_objErrVec), min(mets_gred_objErrVec), max(mets_gred_objErrVec), lineSpec{2}, colorSpec{2}, 'Jacobi-G')
+plotMinMaxShade(cumsum(mean(mets_gmax_timeVec)), mean(mets_gmax_objErrVec), min(mets_gmax_objErrVec), max(mets_gmax_objErrVec), lineSpec{3}, colorSpec{3}, 'Jacobi-G-max')
+plotMinMaxShade(cumsum(mean(mets_gain_timeVec)), mean(mets_gain_objErrVec), min(mets_gain_objErrVec), max(mets_gain_objErrVec), lineSpec{4}, colorSpec{4}, 'Gain greedy')
 xlabel('Computation time (seconds)')
 ylabel('Off-diagonal error')
-legend('show', 'Interpreter', 'latex', 'Location', 'northeast', 'FontSize', 16)
+if(nn == 50)
+    legend('show', 'Interpreter', 'latex', 'Location', 'northeast', 'FontSize', 16)
+    xlim([0, 0.6])
+else
+    xlim([0, 14])
+end
 ax1 = gca;
+
+
 
 figIter = figure('Color', 'w', 'Position', [650 100 500 400]);
 
-plotMinMaxShade(mean(mets_cyclic_objErrVec), min(mets_cyclic_objErrVec), max(mets_cyclic_objErrVec), lineSpec{1}, colorSpec{1});
+plotMinMaxShade(1:length(mean(mets_cyclic_objErrVec)), mean(mets_cyclic_objErrVec), min(mets_cyclic_objErrVec), max(mets_cyclic_objErrVec), lineSpec{1}, colorSpec{1},'');
 hold on
-plotMinMaxShade(mean(mets_gred_objErrVec), min(mets_gred_objErrVec), max(mets_gred_objErrVec), lineSpec{2}, colorSpec{2});
-plotMinMaxShade(mean(mets_gmax_objErrVec), min(mets_gmax_objErrVec), max(mets_gmax_objErrVec), lineSpec{3}, colorSpec{3});
-plotMinMaxShade(mean(mets_gain_objErrVec), min(mets_gain_objErrVec), max(mets_gain_objErrVec), lineSpec{4}, colorSpec{4});
+plotMinMaxShade(1:length(mean(mets_gred_objErrVec)), mean(mets_gred_objErrVec), min(mets_gred_objErrVec), max(mets_gred_objErrVec), lineSpec{2}, colorSpec{2}, '');
+plotMinMaxShade(1:length(mean(mets_gmax_objErrVec)), mean(mets_gmax_objErrVec), min(mets_gmax_objErrVec), max(mets_gmax_objErrVec), lineSpec{3}, colorSpec{3}, '');
+plotMinMaxShade(1:length(mean(mets_gain_objErrVec)), mean(mets_gain_objErrVec), min(mets_gain_objErrVec), max(mets_gain_objErrVec), lineSpec{4}, colorSpec{4}, '');
 yscale log
 xlabel('Iteration')
 ylabel('Off-diagonal error')
+box on 
+xlim([0, paras.maxiter])
 grid off
 ax2 = gca;
 
@@ -118,7 +126,7 @@ if savebool
 end
 
 
-
+end
 
 
 
