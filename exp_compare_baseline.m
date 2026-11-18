@@ -77,7 +77,7 @@ if(sig == 0.001)
     ylabel('Off-superdiagonal error')
 end
 if(nn == 50)
-    legend('show', 'Interpreter', 'latex', 'Location', 'northeast', 'FontSize', 16)
+    %legend('show', 'Interpreter', 'latex', 'Location', 'northeast', 'FontSize', 16)
     xlim([0, 0.6])
 else
     xlim([0, 14])
