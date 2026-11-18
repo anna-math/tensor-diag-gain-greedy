@@ -12,7 +12,7 @@ for jj = 1:length(nnVec)
         nn = nnVec(jj);
         [nn sig]
         exp_compare_baseline(nn,sig);
-        %exp_compare_fixed(nn,sig);
-        %exp_compare_rand_noise(nn,sig);
+        exp_compare_fixed(nn,sig);
+        exp_compare_rand_noise(nn,sig);
     end
 end

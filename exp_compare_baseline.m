@@ -73,13 +73,16 @@ plotMinMaxShade(cumsum(mean(mets_gred_timeVec)), mean(mets_gred_objErrVec), min(
 plotMinMaxShade(cumsum(mean(mets_gmax_timeVec)), mean(mets_gmax_objErrVec), min(mets_gmax_objErrVec), max(mets_gmax_objErrVec), lineSpec{3}, colorSpec{3}, 'Jacobi-G-max')
 plotMinMaxShade(cumsum(mean(mets_gain_timeVec)), mean(mets_gain_objErrVec), min(mets_gain_objErrVec), max(mets_gain_objErrVec), lineSpec{4}, colorSpec{4}, 'Gain greedy')
 xlabel('Computation time (seconds)')
-ylabel('Off-diagonal error')
+if(sig == 0.001)
+    ylabel('Off-superdiagonal error')
+end
 if(nn == 50)
     legend('show', 'Interpreter', 'latex', 'Location', 'northeast', 'FontSize', 16)
     xlim([0, 0.6])
 else
     xlim([0, 14])
 end
+grid off
 ax1 = gca;
 
 
@@ -93,8 +96,9 @@ plotMinMaxShade(1:length(mean(mets_gmax_objErrVec)), mean(mets_gmax_objErrVec), 
 plotMinMaxShade(1:length(mean(mets_gain_objErrVec)), mean(mets_gain_objErrVec), min(mets_gain_objErrVec), max(mets_gain_objErrVec), lineSpec{4}, colorSpec{4}, '');
 yscale log
 xlabel('Iteration')
-ylabel('Off-diagonal error')
-box on 
+if(sig == 0.001)
+    ylabel('Off-superdiagonal error')
+end 
 xlim([0, paras.maxiter])
 grid off
 ax2 = gca;
